@@ -38,6 +38,7 @@ export type RepairRequest = {
   property_id: number | null;
   property_name: string | null;
   street_address: string;
+  neighborhood: string;
   phone: string;
   email: string;
   issues_json: string;

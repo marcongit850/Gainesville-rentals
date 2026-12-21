@@ -1,5 +1,6 @@
 import { env, exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
+import { createSession } from "../src/auth";
 
 const ORIGIN = "https://gainesville-rentals.example";
 
@@ -90,15 +91,33 @@ describe("media serving", () => {
 });
 
 describe("repair portal", () => {
-  it("renders the repair form with Other / not listed", async () => {
+  it("renders the repair form with street address and neighborhood fields", async () => {
     const html = await (await request("/repair")).text();
-    expect(html).toContain("Renter Name");
-    expect(html).toContain("Other / not listed");
+    expect(html).toContain("Your Name");
+    expect(html).not.toContain("Renter Name");
+    expect(html).toContain("Street Address");
+    expect(html).toContain('name="address"');
+    expect(html).toContain('placeholder="7815 SW 19th Place"');
+    expect(html).toContain("Neighborhood Name");
+    expect(html).toContain('name="neighborhood"');
+    expect(html).toContain('placeholder="Sunrise"');
+    expect(html).not.toContain("<select");
+    expect(html).not.toContain("property_id");
+    expect(html).not.toContain("Other / not listed");
     expect(html).toContain("Take Photo");
     expect(html).toContain('capture="environment"');
     expect(html).toContain("Choose from Gallery");
     expect(html).toContain("+ Add another room or issue");
     expect(html).toContain('for="room-1"');
+  });
+
+  it("persists address and neighborhood in the repair form script", async () => {
+    const js = await (await request("/assets/repair.js")).text();
+    expect(js).toContain("sessionStorage");
+    expect(js).toContain("gr-repair-form");
+    expect(js).toContain('input[type=text]');
+    expect(js).not.toContain("property_id");
+    expect(js).not.toContain("street_address");
   });
 
   it("does not confirm a repair reference that was never saved", async () => {
@@ -110,10 +129,29 @@ describe("repair portal", () => {
     const bad = await request("/api/repair", { method: "POST", body: new FormData() });
     expect(bad.status).toBe(400);
 
+    const missingNeighborhood = new FormData();
+    missingNeighborhood.set("renter_name", "Alex Renter");
+    missingNeighborhood.set("address", "123 Test St");
+    missingNeighborhood.set("phone", "352-555-0100");
+    missingNeighborhood.set("email", "alex@example.com");
+    missingNeighborhood.append("room", "Kitchen");
+    missingNeighborhood.append("description", "Faucet is leaking");
+    expect((await request("/api/repair", { method: "POST", body: missingNeighborhood })).status).toBe(400);
+
+    const blankNeighborhood = new FormData();
+    blankNeighborhood.set("renter_name", "Alex Renter");
+    blankNeighborhood.set("address", "123 Test St");
+    blankNeighborhood.set("neighborhood", "   ");
+    blankNeighborhood.set("phone", "352-555-0100");
+    blankNeighborhood.set("email", "alex@example.com");
+    blankNeighborhood.append("room", "Kitchen");
+    blankNeighborhood.append("description", "Faucet is leaking");
+    expect((await request("/api/repair", { method: "POST", body: blankNeighborhood })).status).toBe(400);
+
     const form = new FormData();
     form.set("renter_name", "Alex Renter");
-    form.set("property_id", "other");
-    form.set("street_address", "123 Test St");
+    form.set("address", "  123 Test St  ");
+    form.set("neighborhood", "  Sunrise  ");
     form.set("phone", "352-555-0100");
     form.set("email", "alex@example.com");
     form.append("room", "Kitchen");
@@ -126,13 +164,45 @@ describe("repair portal", () => {
     const payload = (await response.json()) as { id: string };
     expect(payload.id).toBeTruthy();
 
-    const row = await env.DB.prepare(`SELECT renter_name, street_address FROM repair_requests WHERE id = ?`)
+    const row = await env.DB.prepare(
+      `SELECT renter_name, street_address, neighborhood, property_name FROM repair_requests WHERE id = ?`,
+    )
       .bind(payload.id)
-      .first<{ renter_name: string; street_address: string }>();
+      .first<{ renter_name: string; street_address: string; neighborhood: string; property_name: string }>();
     expect(row?.renter_name).toBe("Alex Renter");
+    expect(row?.street_address).toBe("123 Test St");
+    expect(row?.neighborhood).toBe("Sunrise");
+    expect(row?.property_name).toBe("Sunrise");
 
     const stored = await env.MEDIA.head(`repairs/${payload.id}/01-leak.png`);
     expect(stored).not.toBeNull();
+  });
+
+  it("shows neighborhood and street address on the admin repairs page", async () => {
+    await env.DB.prepare(
+      `INSERT INTO repair_requests (
+        id, renter_name, property_id, property_name, street_address, neighborhood, phone, email, issues_json, photo_keys_json, status, created_at
+      ) VALUES (?, ?, NULL, ?, ?, ?, ?, ?, ?, '[]', 'open', ?)`,
+    )
+      .bind(
+        "repair-admin-1",
+        "Alex Renter",
+        "Sunrise",
+        "7815 SW 19th Place",
+        "Sunrise",
+        "352-555-0100",
+        "alex@example.com",
+        JSON.stringify([{ room: "Kitchen", description: "Faucet is leaking" }]),
+        new Date().toISOString(),
+      )
+      .run();
+
+    const cookie = (await createSession(env, env.ADMIN_EMAIL, new Request(`${ORIGIN}/admin`))).split(";")[0]!;
+    const html = await (await request("/admin/repairs", { headers: { Cookie: cookie } })).text();
+    expect(html).toContain("Neighborhood:");
+    expect(html).toContain("Sunrise");
+    expect(html).toContain("Street Address:");
+    expect(html).toContain("7815 SW 19th Place");
   });
 
   it("blocks cross-origin repair posts", async () => {

@@ -338,8 +338,6 @@ export const REPAIR_JS = `
   var files = [];
   var issues = form.querySelector("[data-issues]");
   var preview = form.querySelector("[data-previews]");
-  var propertySelect = form.querySelector("[name=property_id]");
-  var addressInput = form.querySelector("[name=street_address]");
   var cameraInput = document.getElementById("photo-camera");
   var galleryInput = document.getElementById("photo-gallery");
 
@@ -463,13 +461,6 @@ export const REPAIR_JS = `
     if (!btn) return;
     btn.closest("[data-issue]").remove();
     updateRemoveButtons();
-    save();
-  });
-  propertySelect.addEventListener("change", function () {
-    var option = propertySelect.options[propertySelect.selectedIndex];
-    var address = option.getAttribute("data-address") || "";
-    if (propertySelect.value === "other") addressInput.value = "";
-    else if (address) addressInput.value = address;
     save();
   });
   cameraInput.addEventListener("change", function () {

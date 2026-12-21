@@ -50,7 +50,7 @@ D1 tables:
 - `property_photos` — ordered gallery keys
 - `magic_links` — hashed one-time admin tokens, 15-minute expiry
 - `sessions` — 30-day admin sessions
-- `repair_requests` — renter submissions and photo keys
+- `repair_requests` — renter submissions, typed street address and neighborhood, and photo keys
 
 R2 key layout:
 
@@ -105,7 +105,8 @@ Wix walkthrough MP4 URLs from the old site require signed tokens and cannot be b
 - Video uploads stream `request.body` to R2 so the Worker does not buffer a 100–150 MB file. The host still enforces a request-body limit: 100 MB on workers.dev / Free / Pro, 200 MB on Business. Compress larger tours before upload.
 - iPhone `.mov` files are stored at `properties/<slug>/video.mp4` and served as video. Prefer H.264/AAC MP4 for reliable mobile playback.
 - Repair photo previews use `blob:` / `data:` URLs; CSP `img-src` allows both.
-- Repair form text is kept in `sessionStorage` so a mobile camera reload does not wipe the renter's typed fields.
+- Repair form text, including street address and neighborhood, is kept in `sessionStorage` so a mobile camera reload does not wipe the renter's typed fields.
+- `/repair` asks for street address and neighborhood as plain text. It does not load the property list.
 - Resend's `onboarding@resend.dev` sender can only deliver to the Resend account email until a domain is verified.
 - Admin photo/video uploads from the browser send `Origin`, which the Worker requires on POST/PUT.
 - D1 foreign keys: delete a property's photo rows before relying on cascade if a migration runner has foreign keys off; the admin delete path removes photos explicitly and then the property.
