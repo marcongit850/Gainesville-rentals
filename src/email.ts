@@ -60,7 +60,7 @@ export async function sendRepairEmail(
   data: {
     id: string;
     renterName: string;
-    propertyName: string;
+    neighborhood: string;
     streetAddress: string;
     phone: string;
     email: string;
@@ -88,8 +88,8 @@ export async function sendRepairEmail(
   <p>Submitted ${escapeHtml(when)}</p>
   <table style="border-collapse:collapse;width:100%;max-width:640px">
     <tr><th align="left" style="padding:8px;border:1px solid #ddd">Renter</th><td style="padding:8px;border:1px solid #ddd">${escapeHtml(data.renterName)}</td></tr>
-    <tr><th align="left" style="padding:8px;border:1px solid #ddd">Property</th><td style="padding:8px;border:1px solid #ddd">${escapeHtml(data.propertyName)}</td></tr>
-    <tr><th align="left" style="padding:8px;border:1px solid #ddd">Address</th><td style="padding:8px;border:1px solid #ddd">${escapeHtml(data.streetAddress)}</td></tr>
+    <tr><th align="left" style="padding:8px;border:1px solid #ddd">Neighborhood</th><td style="padding:8px;border:1px solid #ddd">${escapeHtml(data.neighborhood)}</td></tr>
+    <tr><th align="left" style="padding:8px;border:1px solid #ddd">Street Address</th><td style="padding:8px;border:1px solid #ddd">${escapeHtml(data.streetAddress)}</td></tr>
     <tr><th align="left" style="padding:8px;border:1px solid #ddd">Phone</th><td style="padding:8px;border:1px solid #ddd">${escapeHtml(data.phone)}</td></tr>
     <tr><th align="left" style="padding:8px;border:1px solid #ddd">Email</th><td style="padding:8px;border:1px solid #ddd">${escapeHtml(data.email)}</td></tr>
   </table>
@@ -106,8 +106,8 @@ export async function sendRepairEmail(
     `Repair request ${data.id}`,
     `Submitted ${when}`,
     `Renter: ${data.renterName}`,
-    `Property: ${data.propertyName}`,
-    `Address: ${data.streetAddress}`,
+    `Neighborhood: ${data.neighborhood}`,
+    `Street Address: ${data.streetAddress}`,
     `Phone: ${data.phone}`,
     `Email: ${data.email}`,
     "",
@@ -121,7 +121,7 @@ export async function sendRepairEmail(
   const to = env.REPAIR_EMAIL || env.ADMIN_EMAIL;
   return sendEmail(env, {
     to,
-    subject: `Repair request ${data.id} · ${data.streetAddress}`,
+    subject: `Repair request ${data.id} · ${data.neighborhood} · ${data.streetAddress}`,
     html,
     text,
   });

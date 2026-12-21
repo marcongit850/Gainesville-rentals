@@ -1,4 +1,3 @@
-import { listPublishedProperties, type RepairIssue } from "./db";
 import { sendRepairEmail } from "./email";
 import { escapeHtml, htmlResponse, layout } from "./html";
 import { sanitizeFilename } from "./media";
@@ -43,30 +42,18 @@ export async function renderRepair(env: Env, request: Request): Promise<Response
     );
   }
 
-  const properties = await listPublishedProperties(env.DB);
-  const options = properties
-    .map(
-      (property) =>
-        `<option value="${property.id}" data-address="${escapeHtml(property.address)}">${escapeHtml(property.name)} — ${escapeHtml(property.address)}</option>`,
-    )
-    .join("");
-
   const body = `
     <h1 class="page-title">Report a Repair</h1>
     <p>Tell us what needs attention. You can add more than one room or issue, and attach photos from your phone.</p>
     <form class="panel" data-repair-form>
-      <label for="renter_name">Renter Name</label>
-      <input id="renter_name" name="renter_name" type="text" autocomplete="name" required>
+      <label for="renter_name">Your Name</label>
+      <input id="renter_name" name="renter_name" type="text" autocomplete="name" placeholder="Your Name" required>
 
-      <label for="property_id">Property</label>
-      <select id="property_id" name="property_id" required>
-        <option value="">Choose a property</option>
-        ${options}
-        <option value="other" data-address="">Other / not listed</option>
-      </select>
+      <label for="address">Street Address</label>
+      <input id="address" name="address" type="text" autocomplete="street-address" placeholder="7815 SW 19th Place" required>
 
-      <label for="street_address">Street Address</label>
-      <input id="street_address" name="street_address" type="text" autocomplete="street-address" required>
+      <label for="neighborhood">Neighborhood Name</label>
+      <input id="neighborhood" name="neighborhood" type="text" placeholder="Sunrise" required>
 
       <label for="phone">Phone Number</label>
       <input id="phone" name="phone" type="tel" autocomplete="tel" required>
@@ -118,18 +105,21 @@ function isEmail(value: string): boolean {
 export async function submitRepair(env: Env, request: Request, ctx: ExecutionContext): Promise<Response> {
   const form = await request.formData();
   const renterName = String(form.get("renter_name") ?? "").trim();
-  const propertyRaw = String(form.get("property_id") ?? "").trim();
-  const streetAddress = String(form.get("street_address") ?? "").trim();
+  const address = String(form.get("address") ?? "").trim();
+  const neighborhood = String(form.get("neighborhood") ?? "").trim();
   const phone = String(form.get("phone") ?? "").trim();
   const email = String(form.get("email") ?? "").trim();
   const rooms = form.getAll("room").map((value) => String(value).trim());
   const descriptions = form.getAll("description").map((value) => String(value).trim());
 
-  if (!renterName || !streetAddress || !phone || !email || !isEmail(email)) {
-    return Response.json({ error: "Please fill in your name, address, phone, and a valid email." }, { status: 400 });
+  if (!renterName || !address || !neighborhood || !phone || !email || !isEmail(email)) {
+    return Response.json(
+      { error: "Please fill in your name, street address, neighborhood, phone, and a valid email." },
+      { status: 400 },
+    );
   }
 
-  const issues: RepairIssue[] = [];
+  const issues: { room: string; description: string }[] = [];
   for (let i = 0; i < Math.max(rooms.length, descriptions.length); i++) {
     const room = rooms[i] ?? "";
     const description = descriptions[i] ?? "";
@@ -140,20 +130,6 @@ export async function submitRepair(env: Env, request: Request, ctx: ExecutionCon
   }
   if (!issues.length) {
     return Response.json({ error: "Please describe at least one issue." }, { status: 400 });
-  }
-
-  let propertyId: number | null = null;
-  let propertyName = "Other / not listed";
-  if (propertyRaw && propertyRaw !== "other") {
-    const id = Number(propertyRaw);
-    const property = await env.DB.prepare(`SELECT id, name FROM properties WHERE id = ? AND published = 1`)
-      .bind(id)
-      .first<{ id: number; name: string }>();
-    if (!property) {
-      return Response.json({ error: "Please choose a property from the list." }, { status: 400 });
-    }
-    propertyId = property.id;
-    propertyName = property.name;
   }
 
   const photos = form.getAll("photos").filter((value): value is File => value instanceof File && value.size > 0);
@@ -184,15 +160,16 @@ export async function submitRepair(env: Env, request: Request, ctx: ExecutionCon
 
   await env.DB.prepare(
     `INSERT INTO repair_requests (
-      id, renter_name, property_id, property_name, street_address, phone, email, issues_json, photo_keys_json, status, created_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'open', ?)`,
+      id, renter_name, property_id, property_name, street_address, neighborhood, phone, email, issues_json, photo_keys_json, status, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'open', ?)`,
   )
     .bind(
       id,
       renterName,
-      propertyId,
-      propertyName,
-      streetAddress,
+      null,
+      neighborhood,
+      address,
+      neighborhood,
       phone,
       email,
       JSON.stringify(issues),
@@ -205,8 +182,8 @@ export async function submitRepair(env: Env, request: Request, ctx: ExecutionCon
     sendRepairEmail(env, request, {
       id,
       renterName,
-      propertyName,
-      streetAddress,
+      neighborhood,
+      streetAddress: address,
       phone,
       email,
       issues,

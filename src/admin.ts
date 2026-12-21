@@ -492,7 +492,9 @@ export async function renderRepairs(env: Env, request: Request): Promise<Respons
       return `<article class="panel">
         <h2>${escapeHtml(repair.renter_name)}</h2>
         <p class="muted">${escapeHtml(formatCentral(repair.created_at))} · ${escapeHtml(repair.status)}</p>
-        <p>${escapeHtml(repair.property_name || "")}<br>${escapeHtml(repair.street_address)}<br>${escapeHtml(repair.phone)} · ${escapeHtml(repair.email)}</p>
+        <p><strong>Neighborhood:</strong> ${escapeHtml(repair.neighborhood || repair.property_name || "")}<br>
+        <strong>Street Address:</strong> ${escapeHtml(repair.street_address)}<br>
+        ${escapeHtml(repair.phone)} · ${escapeHtml(repair.email)}</p>
         <ul>${issues.map((issue) => `<li><strong>${escapeHtml(issue.room)}:</strong> ${escapeHtml(issue.description)}</li>`).join("")}</ul>
         <div class="gallery">${photos
           .map((key) => {
