@@ -1,0 +1,35 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "gainesville-rentals",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-21",
+  "workers_dev": true,
+  "observability": {
+    "enabled": true,
+    "logs": { "enabled": true, "head_sampling_rate": 1 },
+    "traces": { "enabled": true, "head_sampling_rate": 0.01 }
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "gainesville-rentals",
+      "database_id": "ee173c29-9a08-4be2-828c-16205ce8c52e",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "MEDIA",
+      "bucket_name": "gainesville-rentals-media"
+    }
+  ],
+  "vars": {
+    "SITE_TITLE": "Gainesville Rentals",
+    "ADMIN_EMAIL": "352marc@gmail.com",
+    "REPAIR_EMAIL": "352marc@gmail.com",
+    "EMAIL_FROM": "Gainesville Rentals <onboarding@resend.dev>"
+  },
+  "secrets": {
+    "required": ["RESEND_API_KEY", "SESSION_SECRET"]
+  }
+}
