@@ -20,7 +20,7 @@ import {
 } from "./admin";
 import { ADMIN_JS, GALLERY_JS, REPAIR_JS, STYLES_CSS, assetResponse } from "./assets";
 import { serveMedia } from "./media";
-import { renderHome, renderProperty } from "./public-pages";
+import { renderAccessibility, renderHome, renderProperty } from "./public-pages";
 import { renderRepair, submitRepair } from "./repair";
 import { applySecurityHeaders, forbidden, originAllowed } from "./security";
 import { notFound, redirect } from "./html";
@@ -53,6 +53,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
   }
 
   if (path === "/" && request.method === "GET") return renderHome(env);
+  if (path === "/accessibility" && request.method === "GET") return renderAccessibility(env);
   if (path === "/repair" && request.method === "GET") return renderRepair(env, request);
   if (path === "/api/repair" && request.method === "POST") return submitRepair(env, request, ctx);
 

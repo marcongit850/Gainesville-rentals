@@ -85,7 +85,9 @@ export function layout(options: LayoutOptions): string {
   <header class="site-header">
     <div class="wrap header-inner">
       <a class="brand" href="/">${escapeHtml(options.siteTitle)}</a>
-      <a class="btn btn-repair" href="/repair">Report a Repair</a>
+      <nav aria-label="Primary">
+        <a class="btn btn-repair" href="/repair">Report a Repair</a>
+      </nav>
     </div>
     ${adminNav}
   </header>
@@ -95,6 +97,7 @@ export function layout(options: LayoutOptions): string {
   <footer class="site-footer">
     <div class="wrap footer-inner">
       <a href="/repair">Report a Repair</a>
+      <a href="/accessibility">Accessibility</a>
       <a href="/admin">Admin</a>
     </div>
   </footer>
