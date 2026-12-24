@@ -12,6 +12,27 @@ function request(path: string, init: RequestInit = {}): Promise<Response> {
   return exports.default.fetch(new Request(`${ORIGIN}${path}`, { ...init, headers, redirect: "manual" }));
 }
 
+describe("accessibility statement", () => {
+  it("renders the accessibility page with required content", async () => {
+    const response = await request("/accessibility");
+    expect(response.status).toBe(200);
+    const html = await response.text();
+    expect(html).toContain("Accessibility Statement");
+    expect(html).toContain("WCAG 2.1 Level AA");
+    expect(html).toContain('href="/repair"');
+    expect(html).toContain("December 24, 2026");
+    expect(html).not.toContain("352marc@gmail.com");
+    expect(html).not.toContain("@gmail.com");
+  });
+
+  it("includes a nav landmark and footer accessibility link on every page", async () => {
+    const html = await (await request("/")).text();
+    expect(html).toContain('aria-label="Primary"');
+    expect(html).toContain('href="/accessibility"');
+    expect(html).toContain(">Accessibility<");
+  });
+});
+
 describe("public site", () => {
   it("lists the 8 seeded properties in sort order", async () => {
     const response = await request("/");

@@ -1,5 +1,49 @@
 import { listPhotos, listPublishedProperties, getPublishedPropertyBySlug, type Property, type PropertyListItem } from "./db";
 import { escapeHtml, htmlResponse, layout, mediaUrl, notFound } from "./html";
+
+export function renderAccessibility(env: Env): Response {
+  const body = `
+    <h1 class="page-title">Accessibility Statement</h1>
+    <section class="panel">
+      <h2>Our Commitment</h2>
+      <p>Gainesville Rentals is committed to ensuring digital accessibility for people with disabilities.
+         We continually work to improve the user experience for everyone and to meet
+         <a href="https://www.w3.org/TR/WCAG21/" rel="noopener noreferrer" target="_blank">WCAG 2.1 Level AA</a>
+         conformance standards.</p>
+
+      <h2>Measures Taken</h2>
+      <p>We have taken the following steps to support accessibility:</p>
+      <ul>
+        <li>Semantic HTML landmarks on every page (header, main, footer, navigation).</li>
+        <li>Keyboard-navigable interface with a visible skip-to-content link.</li>
+        <li>Meaningful alt text on property photos.</li>
+        <li>Sufficient color contrast for text and interactive elements.</li>
+        <li>Form fields paired with visible, associated labels.</li>
+      </ul>
+
+      <h2>Known Limitations</h2>
+      <p>We are aware that some areas of the site may not yet fully meet WCAG 2.1 Level AA.
+         We are actively working to identify and address these gaps.</p>
+
+      <h2>Feedback and Assistance</h2>
+      <p>If you experience any barrier to access or need assistance with any part of this site,
+         please use our <a href="/repair">contact form</a> and describe the issue.
+         We aim to respond within two business days.</p>
+
+      <h2>Last Updated</h2>
+      <p>December 24, 2026</p>
+    </section>
+  `;
+
+  return htmlResponse(
+    layout({
+      title: `Accessibility · ${env.SITE_TITLE}`,
+      siteTitle: env.SITE_TITLE,
+      path: "/accessibility",
+      body,
+    }),
+  );
+}
 import { objectExists } from "./media";
 
 function statsLine(property: Property): string {
